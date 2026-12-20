@@ -21,7 +21,6 @@ const createAsyncStorage = (): AsyncLocalStorage<unknown> => {
  * it with `run`.
  */
 export const engineGlobalsAsyncStorage = (): AsyncLocalStorage<unknown> => {
-  const state = engineGlobalsState();
-  state.asyncStorage ??= createAsyncStorage();
-  return state.asyncStorage;
+  engineGlobalsState.asyncStorage ??= createAsyncStorage();
+  return engineGlobalsState.asyncStorage;
 };

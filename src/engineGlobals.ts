@@ -10,7 +10,7 @@ import { validateSetting } from './validateSetting';
 // A sync block applies only in the async block it opened in: an async block opened inside it is
 // further in, and already carries its overrides.
 const currentBlock = (): EngineGlobalsBlock | undefined => {
-  const { syncBlock, asyncStorage } = engineGlobalsState();
+  const { syncBlock, asyncStorage } = engineGlobalsState;
   const asyncBlock = asyncStorage?.getStore();
   if (syncBlock && syncBlock.openedInAsyncBlock === asyncBlock) return syncBlock.overrides;
   return asyncBlock as EngineGlobalsBlock | undefined;
@@ -34,13 +34,15 @@ const stackedBlock = (overrides: EngineGlobalOverrides): EngineGlobalsBlock => {
 };
 
 const runInSyncBlock = <Result>(overrides: EngineGlobalsBlock, fn: () => Result): Result => {
-  const state = engineGlobalsState();
-  const outerBlock = state.syncBlock;
-  state.syncBlock = { overrides, openedInAsyncBlock: state.asyncStorage?.getStore() };
+  const outerBlock = engineGlobalsState.syncBlock;
+  engineGlobalsState.syncBlock = {
+    overrides,
+    openedInAsyncBlock: engineGlobalsState.asyncStorage?.getStore(),
+  };
   try {
     return fn();
   } finally {
-    state.syncBlock = outerBlock;
+    engineGlobalsState.syncBlock = outerBlock;
   }
 };
 
@@ -56,7 +58,7 @@ const isThenable = (value: unknown): boolean =>
  */
 export const engineGlobals = {
   get: <Path extends EngineGlobalPath>(path: Path): EngineGlobalValues[Path] => {
-    const { registeredSettings, appValues } = engineGlobalsState();
+    const { registeredSettings, appValues } = engineGlobalsState;
     const setting = registeredSettings.get(path);
     if (!setting)
       throw new Error(`engineGlobals has no setting "${path}": no loaded library registers it.`);
@@ -68,13 +70,13 @@ export const engineGlobals = {
   set: <Path extends EngineGlobalPath>(path: Path, value: EngineGlobalValues[Path]): void => {
     assertOutsideBlock('set');
     validateSetting(path, value);
-    engineGlobalsState().appValues.set(path, value);
+    engineGlobalsState.appValues.set(path, value);
   },
 
   /** Drop every value the app set, back to the defaults. Throws inside a block. */
   reset: (): void => {
     assertOutsideBlock('reset');
-    engineGlobalsState().appValues.clear();
+    engineGlobalsState.appValues.clear();
   },
 
   /**

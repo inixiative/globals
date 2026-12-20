@@ -22,10 +22,12 @@ type EngineGlobalsState = {
   asyncStorage: AsyncLocalStorage<unknown> | undefined;
 };
 
-export const engineGlobalsState = (): EngineGlobalsState =>
-  realmSingleton('@inixiative/globals/engineGlobals@1', () => ({
+export const engineGlobalsState = realmSingleton(
+  '@inixiative/globals/engineGlobals@1',
+  (): EngineGlobalsState => ({
     registeredSettings: new Map(),
     appValues: new Map(),
     syncBlock: undefined,
     asyncStorage: undefined,
-  }));
+  }),
+);

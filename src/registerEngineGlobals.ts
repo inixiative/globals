@@ -33,7 +33,7 @@ export const registerEngineGlobals = <Namespace extends EngineGlobalNamespace>(
   defaults: EngineGlobalDefaults<Namespace>,
   validators: EngineGlobalValidators<Namespace> = {},
 ): void => {
-  const { registeredSettings, appValues } = engineGlobalsState();
+  const { registeredSettings, appValues } = engineGlobalsState;
   for (const [name, defaultValue] of Object.entries(defaults)) {
     const path = `${namespace}.${name}`;
     const existing = registeredSettings.get(path);

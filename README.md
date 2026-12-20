@@ -31,7 +31,7 @@ Declare the paths and register their defaults in the module that reads them:
 
 ```ts
 // src/engineGlobals.ts
-import { type EngineGlobalValues, engineGlobals, registerEngineGlobals } from '@inixiative/globals';
+import { type EngineGlobalDefaults, engineGlobals, registerEngineGlobals } from '@inixiative/globals';
 
 declare module '@inixiative/globals' {
   interface EngineGlobalValues {
@@ -41,7 +41,7 @@ declare module '@inixiative/globals' {
 }
 
 // Export this from your package's entry, so a bundled .d.ts keeps the declaration above.
-export type SearchEngineGlobals = Pick<EngineGlobalValues, 'search.caseInsensitive' | 'search.limit'>;
+export type SearchEngineGlobals = EngineGlobalDefaults<'search'>;
 
 registerEngineGlobals(
   'search',
