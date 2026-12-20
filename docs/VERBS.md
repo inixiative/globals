@@ -10,7 +10,7 @@ Every operation `@inixiative/globals` performs has one name and one implementati
 | `realmSingleton` | The one value this JavaScript realm holds under a key, made the first time it is asked for. |
 | `registerEngineGlobals` | Adds a library's settings, their defaults and their validators to `engineGlobals`. |
 | `engineGlobals` | The one settings store the methods below read and write. |
-| `engineGlobals.get` | Reads a setting: the innermost block that sets it, then the value the app set, then the default. Throws when no loaded library registers it. |
+| `engineGlobals.get` | Reads a setting: the innermost block that overrides it, then the value the app set, then the default. Throws when no loaded library registers it. |
 | `engineGlobals.set` | Changes a setting for the whole realm, at boot, before or after its library loads. Throws inside a block. |
 | `engineGlobals.reset` | Drops every value the app set, back to the defaults. Throws inside a block. |
 | `engineGlobals.with` | Runs a synchronous function in a block of overrides. |

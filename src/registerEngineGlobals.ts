@@ -45,8 +45,8 @@ export const registerEngineGlobals = <Namespace extends EngineGlobalNamespace>(
     const appValue = appValues.get(path);
     if (appValue !== undefined) validate?.(appValue);
 
-    const setting = existing ?? { defaultValue, validators: [] };
-    if (validate) setting.validators.push(validate);
+    const setting = existing ?? { defaultValue, validators: new Set() };
+    if (validate) setting.validators.add(validate);
     registeredSettings.set(path, setting);
   }
 };

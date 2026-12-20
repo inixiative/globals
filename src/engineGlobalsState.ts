@@ -6,7 +6,7 @@ export type SettingValidator = (value: unknown) => void;
 export type RegisteredSetting = {
   readonly defaultValue: unknown;
   /** One from each copy of the library that gave one. */
-  readonly validators: SettingValidator[];
+  readonly validators: Set<SettingValidator>;
 };
 
 /** Every override in effect inside a block: its own over the ones it inherited. */

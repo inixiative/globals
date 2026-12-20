@@ -30,6 +30,7 @@ describe('registerEngineGlobals', () => {
     const register = () => registerEngineGlobals('invalidLib', { size: 1 }, { size });
     expect(register).toThrow('size is a number');
     expect(register).toThrow('size is a number');
+    expect(() => engineGlobals.get('invalidLib.size')).toThrow(/no loaded library/);
     engineGlobals.reset();
     register();
     expect(engineGlobals.get('invalidLib.size')).toBe(1);
@@ -53,6 +54,10 @@ describe('registerEngineGlobals', () => {
     registerEngineGlobals('copiedLib', { size: 1 }, { size: below(5) });
     expect(() => engineGlobals.set('copiedLib.size', 20)).toThrow('below 10');
     expect(() => engineGlobals.with({ 'copiedLib.size': 7 }, () => {})).toThrow('below 5');
+    engineGlobals.set('copiedLib.size', 4);
+    expect(() => registerEngineGlobals('copiedLib', { size: 1 }, { size: below(3) })).toThrow(
+      'below 3',
+    );
   });
 
   test('keeps the defaults of a library that registers inside a block', () => {

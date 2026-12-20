@@ -117,7 +117,7 @@ onCallback(() => storage.run(block, handler));
 
 ### Two copies of one library
 
-Both may register. The second adds any settings the first lacks, and the validators of both run. A different default for the same setting throws, because the two copies would disagree about what the app gets.
+Both may register. The second adds any settings the first lacks, and the validators of both run. A block that is already open when the second copy loads is not checked again. A different default for the same setting throws, because the two copies would disagree about what the app gets.
 
 ## When to use a global
 

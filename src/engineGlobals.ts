@@ -61,7 +61,7 @@ const isThenable = (value: unknown): boolean =>
 
 /**
  * The settings inixiative libraries share, read and written by path. A read takes the innermost
- * block that sets the path, then the value the app set, then the library's default.
+ * block that overrides it, then the value the app set, then the library's default.
  *
  * `undefined` always means "not set here". Values are held as given, never copied or merged: treat
  * what `get` returns as read-only.
