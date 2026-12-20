@@ -1,0 +1,79 @@
+{
+  "name": "@inixiative/globals",
+  "version": "0.1.0",
+  "description": "One value per JavaScript realm across duplicate and ESM/CJS installs, and engine globals: one settings store that libraries extend, with stacking sync and async blocks",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "bun run build && bun test",
+    "typecheck": "tsc -p tsconfig.check.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check:all": "bun run typecheck && bun run lint && bun run test",
+    "check": "inixiative-config bounded -- bun run check:all",
+    "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then root=\"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\"; if [ -x \"$root/node_modules/.bin/lefthook\" ]; then (cd \"$root\" && ./node_modules/.bin/lefthook install); fi; fi && if git rev-parse --git-dir >/dev/null 2>&1 && [ -x node_modules/.bin/inixiative-config ]; then bun ./node_modules/.bin/inixiative-config standards; fi",
+    "prepublishOnly": "bun run check"
+  },
+  "keywords": [
+    "globals",
+    "singleton",
+    "settings",
+    "configuration",
+    "async-local-storage",
+    "async-context",
+    "dual-package",
+    "typescript"
+  ],
+  "author": "Aron Greenspan",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inixiative/globals.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./async": {
+      "import": {
+        "types": "./dist/async.d.ts",
+        "default": "./dist/async.js"
+      },
+      "require": {
+        "types": "./dist/async.d.cts",
+        "default": "./dist/async.cjs"
+      }
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.2",
+    "@inixiative/config": "^0.5.287",
+    "@types/bun": "1.4.4",
+    "@types/lodash-es": "^4.17.12",
+    "@types/node": "^25.3.5",
+    "lefthook": "2.1.9",
+    "lodash-es": "^4.17.21",
+    "tsup": "8.5.1",
+    "typescript": "6.0.3"
+  },
+  "packageManager": "bun@1.4.4",
+  "sideEffects": false
+}

@@ -1,0 +1,107 @@
+import { engineGlobalsAsyncStorage } from './engineGlobalsAsyncStorage';
+import { type EngineGlobalsBlock, engineGlobalsState } from './engineGlobalsState';
+import type {
+  EngineGlobalOverrides,
+  EngineGlobalPath,
+  EngineGlobalValues,
+} from './engineGlobalValues';
+
+const currentBlock = (): EngineGlobalsBlock | undefined => {
+  const { syncBlock, asyncStorage } = engineGlobalsState();
+  return syncBlock ?? (asyncStorage?.getStore() as EngineGlobalsBlock | undefined);
+};
+
+const assertOutsideBlock = (operation: string): void => {
+  if (currentBlock())
+    throw new Error(
+      `engineGlobals.${operation}() cannot run inside an engineGlobals block: it changes the settings every caller shares. Pass overrides to with() or withAsync() instead.`,
+    );
+};
+
+const validateSetting = (path: string, value: unknown): void =>
+  engineGlobalsState().validators.get(path)?.(value);
+
+const stackedBlock = (overrides: EngineGlobalOverrides): EngineGlobalsBlock => {
+  const block = new Map(currentBlock());
+  for (const [path, value] of Object.entries(overrides)) {
+    if (value === undefined) continue;
+    validateSetting(path, value);
+    block.set(path, value);
+  }
+  return block;
+};
+
+const runInSyncBlock = <Result>(
+  block: EngineGlobalsBlock | undefined,
+  fn: () => Result,
+): Result => {
+  const state = engineGlobalsState();
+  const outerBlock = state.syncBlock;
+  state.syncBlock = block;
+  try {
+    return fn();
+  } finally {
+    state.syncBlock = outerBlock;
+  }
+};
+
+const isThenable = (value: unknown): boolean =>
+  typeof (value as { then?: unknown } | null | undefined)?.then === 'function';
+
+/**
+ * The settings inixiative libraries share, read and written by path. A read takes the innermost
+ * block that sets the path, then the app's own setting, then the library's default.
+ *
+ * `undefined` always means "not set here". Values are held as given, never copied or merged: treat
+ * what `get` returns as read-only.
+ */
+export const engineGlobals = {
+  get: <Path extends EngineGlobalPath>(path: Path): EngineGlobalValues[Path] => {
+    const { defaults, settings } = engineGlobalsState();
+    if (!defaults.has(path))
+      throw new Error(`engineGlobals has no setting "${path}": no loaded library registers it.`);
+    const layer = [currentBlock(), settings].find((values) => values?.get(path) !== undefined);
+    return (layer ?? defaults).get(path) as EngineGlobalValues[Path];
+  },
+
+  /** Change a setting for the whole realm. Call it at boot; it throws inside a block. */
+  set: <Path extends EngineGlobalPath>(path: Path, value: EngineGlobalValues[Path]): void => {
+    assertOutsideBlock('set');
+    validateSetting(path, value);
+    engineGlobalsState().settings.set(path, value);
+  },
+
+  /** Drop every `set`, back to the registered defaults. Throws inside a block. */
+  reset: (): void => {
+    assertOutsideBlock('reset');
+    engineGlobalsState().settings.clear();
+  },
+
+  /**
+   * Run synchronous `fn` in a block that stacks `overrides` on the blocks around it. Work `fn`
+   * only schedules runs outside the block. Throws when `fn` returns a promise.
+   */
+  with: <Result>(overrides: EngineGlobalOverrides, fn: () => Result): Result => {
+    const result = runInSyncBlock(stackedBlock(overrides), fn);
+    if (isThenable(result))
+      throw new Error(
+        'engineGlobals.with() takes a synchronous function, and this one returned a promise. Use engineGlobals.withAsync().',
+      );
+    return result;
+  },
+
+  /**
+   * Run `fn` in a block that stacks `overrides` on the blocks around it and follows `fn` across
+   * every await. Concurrent blocks do not see each other. Work `fn` starts keeps the block even
+   * after `fn` settles. Rejects where the runtime has no `AsyncLocalStorage`, as in browsers.
+   */
+  withAsync: async <Result>(
+    overrides: EngineGlobalOverrides,
+    fn: () => Promise<Result>,
+  ): Promise<Result> => {
+    const block = stackedBlock(overrides);
+    const asyncStorage = engineGlobalsAsyncStorage();
+    // why: an outer sync block is already stacked into this one and must not shadow it.
+    return runInSyncBlock(undefined, () => asyncStorage.run(block, fn));
+  },
+};
