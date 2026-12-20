@@ -8,6 +8,8 @@ declare module '@inixiative/globals' {
 }
 
 registerEngineGlobals('consumer', { idField: 'id', 'filter.fuzzy': { maxDistance: 1 } });
+// @ts-expect-error no library declares this namespace
+registerEngineGlobals('consumr', { idField: 'id' });
 // @ts-expect-error every setting needs a default
 registerEngineGlobals('consumer', { idField: 'id' });
 

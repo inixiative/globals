@@ -7,6 +7,7 @@ export type {
 export { realmSingleton } from './realmSingleton';
 export {
   type EngineGlobalDefaults,
+  type EngineGlobalNamespace,
   type EngineGlobalValidators,
   registerEngineGlobals,
 } from './registerEngineGlobals';

@@ -5,10 +5,15 @@ import type {
   EngineGlobalPath,
   EngineGlobalValues,
 } from './engineGlobalValues';
+import { validateSetting } from './validateSetting';
 
+// A sync block applies only in the async context it opened in: one entered inside it is further in,
+// and already carries the sync block's overrides.
 const currentBlock = (): EngineGlobalsBlock | undefined => {
   const { syncBlock, asyncStorage } = engineGlobalsState();
-  return syncBlock ?? (asyncStorage?.getStore() as EngineGlobalsBlock | undefined);
+  const asyncBlock = asyncStorage?.getStore();
+  if (syncBlock && syncBlock.openedIn === asyncBlock) return syncBlock.block;
+  return asyncBlock as EngineGlobalsBlock | undefined;
 };
 
 const assertOutsideBlock = (operation: string): void => {
@@ -17,9 +22,6 @@ const assertOutsideBlock = (operation: string): void => {
       `engineGlobals.${operation}() cannot run inside an engineGlobals block: it changes the settings every caller shares. Pass overrides to with() or withAsync() instead.`,
     );
 };
-
-const validateSetting = (path: string, value: unknown): void =>
-  engineGlobalsState().validators.get(path)?.(value);
 
 const stackedBlock = (overrides: EngineGlobalOverrides): EngineGlobalsBlock => {
   const block = new Map(currentBlock());
@@ -31,13 +33,10 @@ const stackedBlock = (overrides: EngineGlobalOverrides): EngineGlobalsBlock => {
   return block;
 };
 
-const runInSyncBlock = <Result>(
-  block: EngineGlobalsBlock | undefined,
-  fn: () => Result,
-): Result => {
+const runInSyncBlock = <Result>(block: EngineGlobalsBlock, fn: () => Result): Result => {
   const state = engineGlobalsState();
   const outerBlock = state.syncBlock;
-  state.syncBlock = block;
+  state.syncBlock = { block, openedIn: state.asyncStorage?.getStore() };
   try {
     return fn();
   } finally {
@@ -57,11 +56,12 @@ const isThenable = (value: unknown): boolean =>
  */
 export const engineGlobals = {
   get: <Path extends EngineGlobalPath>(path: Path): EngineGlobalValues[Path] => {
-    const { defaults, settings } = engineGlobalsState();
-    if (!defaults.has(path))
+    const { registered, settings } = engineGlobalsState();
+    const setting = registered.get(path);
+    if (!setting)
       throw new Error(`engineGlobals has no setting "${path}": no loaded library registers it.`);
     const layer = [currentBlock(), settings].find((values) => values?.get(path) !== undefined);
-    return (layer ?? defaults).get(path) as EngineGlobalValues[Path];
+    return (layer ? layer.get(path) : setting.defaultValue) as EngineGlobalValues[Path];
   },
 
   /** Change a setting for the whole realm. Call it at boot; it throws inside a block. */
@@ -97,11 +97,10 @@ export const engineGlobals = {
    */
   withAsync: async <Result>(
     overrides: EngineGlobalOverrides,
-    fn: () => Promise<Result>,
+    fn: () => PromiseLike<Result>,
   ): Promise<Result> => {
     const block = stackedBlock(overrides);
-    const asyncStorage = engineGlobalsAsyncStorage();
-    // why: an outer sync block is already stacked into this one and must not shadow it.
-    return runInSyncBlock(undefined, () => asyncStorage.run(block, fn));
+    // why: a Prisma query only starts when it is awaited, so that has to happen inside the block.
+    return engineGlobalsAsyncStorage().run(block, async () => fn());
   },
 };

@@ -30,7 +30,8 @@ Write keys as `@scope/package/name@version`. Raise the version when the value's 
 Declare the paths and register their defaults in the module that reads them:
 
 ```ts
-import { engineGlobals, registerEngineGlobals } from '@inixiative/globals';
+// src/engineGlobals.ts
+import { type EngineGlobalValues, engineGlobals, registerEngineGlobals } from '@inixiative/globals';
 
 declare module '@inixiative/globals' {
   interface EngineGlobalValues {
@@ -38,6 +39,9 @@ declare module '@inixiative/globals' {
     'search.limit': number;
   }
 }
+
+// Export this from your package's entry, so a bundled .d.ts keeps the declaration above.
+export type SearchEngineGlobals = Pick<EngineGlobalValues, 'search.caseInsensitive' | 'search.limit'>;
 
 registerEngineGlobals(
   'search',
@@ -53,6 +57,8 @@ export const searchLimit = (): number => engineGlobals.get('search.limit');
 ```
 
 Installing your library now extends the paths `engineGlobals` accepts, in the types and in the store. Declare `@inixiative/globals` as a **peer dependency**: TypeScript merges the declarations only when every library resolves the same copy.
+
+Defaults are plain data. Give `undefined` to a setting that has none, such as a runtime handle the app supplies.
 
 Validators are optional. They run on every `set`, `with` and `withAsync`, and on a value the app set before your library loaded. An override in a block that started before your library loaded is not checked.
 
@@ -99,7 +105,7 @@ inside the last block: limit = 5 (inherited), caseInsensitive = false
 
 ### Carry a block across lost async context
 
-Some callbacks, such as Prisma query extensions, run where `AsyncLocalStorage` context has not survived. Capture the store's value while the block is in effect, and re-enter it in the callback:
+Some callbacks, such as Prisma query extensions, run where `AsyncLocalStorage` context has not survived. Capture the store's value while the `withAsync` block is in effect, and re-enter it in the callback:
 
 ```ts
 import { engineGlobalsAsyncStorage } from '@inixiative/globals/async';
@@ -111,7 +117,7 @@ onCallback(() => storage.run(block, handler));
 
 ### Two copies of one library
 
-Both may register. The second adds any settings the first lacks. A different default for the same setting throws, because the two copies would disagree about what the app gets.
+Both may register. The second adds any settings the first lacks, and the first copy's validators stay. A different default for the same setting throws, because the two copies would disagree about what the app gets.
 
 ## When to use a global
 

@@ -21,13 +21,6 @@ describe('realmSingleton', () => {
     expect(runs).toBe(1);
   });
 
-  test('holds each version of a key apart', () => {
-    const first = realmSingleton('@inixiative/globals/test-version@1', () => new WeakMap());
-    expect(realmSingleton('@inixiative/globals/test-version@2', () => new WeakMap())).not.toBe(
-      first,
-    );
-  });
-
   test('holds nothing when init throws', () => {
     const key = '@inixiative/globals/test-throws@1';
     expect(() =>

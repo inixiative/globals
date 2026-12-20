@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const DIST = join(import.meta.dir, '../dist');
 
 type Root = typeof import('../src/index');
-type Async = typeof import('../src/async');
+type Async = typeof import('../src/engineGlobalsAsyncStorage');
 
 const esm = (await import(join(DIST, 'index.js'))) as Root;
 const esmAsync = (await import(join(DIST, 'async.js'))) as Async;
@@ -13,7 +13,7 @@ const cjs = require(join(DIST, 'index.cjs')) as Root;
 const cjsAsync = require(join(DIST, 'async.cjs')) as Async;
 
 const register = (copy: Root) =>
-  copy.registerEngineGlobals('bundleLib', { idField: 'id' } as object);
+  copy.registerEngineGlobals('bundleLib' as never, { idField: 'id' } as never);
 const path = 'bundleLib.idField' as never;
 
 afterEach(() => esm.engineGlobals.reset());
@@ -47,29 +47,19 @@ describe('built ESM and CJS copies in one realm', () => {
 });
 
 describe('built types', () => {
-  test('a browser library extends the settings without Node types', () => {
-    const tsc = Bun.spawnSync([
-      process.execPath,
-      'x',
-      'tsc',
-      '-p',
-      join(import.meta.dir, 'consumer/browser/tsconfig.json'),
-    ]);
-    expect(tsc.stdout.toString()).toBe('');
-    expect(tsc.exitCode).toBe(0);
-  }, 30_000);
-
-  test('a server passes the async storage as an AsyncLocalStorage<unknown>', () => {
-    const tsc = Bun.spawnSync([
-      process.execPath,
-      'x',
-      'tsc',
-      '-p',
-      join(import.meta.dir, 'consumer/server/tsconfig.json'),
-    ]);
-    expect(tsc.stdout.toString()).toBe('');
-    expect(tsc.exitCode).toBe(0);
-  }, 30_000);
+  test.each([
+    ['a browser library extends the settings without Node types', 'browser'],
+    ['a server passes the async storage as an AsyncLocalStorage<unknown>', 'server'],
+  ])(
+    '%s',
+    (_, consumer) => {
+      const project = join(import.meta.dir, 'consumer', consumer, 'tsconfig.json');
+      const tsc = Bun.spawnSync([process.execPath, 'x', 'tsc', '-p', project]);
+      expect(tsc.stdout.toString()).toBe('');
+      expect(tsc.exitCode).toBe(0);
+    },
+    30_000,
+  );
 });
 
 describe('a runtime without AsyncLocalStorage', () => {

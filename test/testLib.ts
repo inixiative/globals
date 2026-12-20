@@ -6,6 +6,9 @@ declare module '../src/index' {
     'testLib.mode': 'loose' | 'strict';
     'testLib.handle': object | null | undefined;
     'lateLib.mode': string;
+    'invalidLib.size': number;
+    'blockLib.mode': string;
+    'asyncLib.mode': string;
     'growingLib.first': number;
     'growingLib.second': number;
   }

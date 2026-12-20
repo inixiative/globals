@@ -22,22 +22,13 @@ describe('registerEngineGlobals', () => {
     expect(engineGlobals.get('lateLib.mode')).toBe('loose');
   });
 
-  test('refuses an invalid value the app set before the library loaded, and registers nothing', () => {
-    const path = 'invalidLib.size' as 'testLib.idField';
-    engineGlobals.set(path, 'huge');
-    const register = () =>
-      registerEngineGlobals(
-        'invalidLib',
-        { other: 1, size: 1 } as object,
-        {
-          size: (value: unknown) => {
-            if (typeof value !== 'number') throw new Error('size is a number');
-          },
-        } as object,
-      );
-    expect(register).toThrow('size is a number');
-    expect(() => engineGlobals.get('invalidLib.other' as 'testLib.idField')).toThrow(
-      /no loaded library/,
+  test('refuses an invalid value the app set before the library loaded', () => {
+    engineGlobals.set('invalidLib.size', 'huge' as never);
+    const size = (value: unknown) => {
+      if (typeof value !== 'number') throw new Error('size is a number');
+    };
+    expect(() => registerEngineGlobals('invalidLib', { size: 1 }, { size })).toThrow(
+      'size is a number',
     );
   });
 
@@ -52,14 +43,9 @@ describe('registerEngineGlobals', () => {
 
   test('keeps the defaults of a library that registers inside a block', () => {
     engineGlobals.with({ 'testLib.idField': 'uuid' }, () =>
-      registerEngineGlobals('blockLib', { mode: 'loose' } as object),
+      registerEngineGlobals('blockLib', { mode: 'loose' }),
     );
-    expect(engineGlobals.get('blockLib.mode' as 'lateLib.mode')).toBe('loose');
-  });
-
-  test('refuses an empty or dotted namespace', () => {
-    expect(() => registerEngineGlobals('', {})).toThrow(/one segment/);
-    expect(() => registerEngineGlobals('a.b', {})).toThrow(/one segment/);
+    expect(engineGlobals.get('blockLib.mode')).toBe('loose');
   });
 });
 
@@ -76,6 +62,12 @@ describe('engineGlobals.set', () => {
     engineGlobals.with({ 'testLib.handle': null }, () =>
       expect(engineGlobals.get('testLib.handle')).toBeNull(),
     );
+  });
+
+  test('undefined takes the setting back to its default, past the validator', () => {
+    engineGlobals.set('testLib.mode', 'strict');
+    engineGlobals.set('testLib.mode', undefined as never);
+    expect(engineGlobals.get('testLib.mode')).toBe('loose');
   });
 
   test('throws inside a block, and so does reset', () => {

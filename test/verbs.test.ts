@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as asyncApi from '../src/async';
+import * as asyncApi from '../src/engineGlobalsAsyncStorage';
 import * as rootApi from '../src/index';
 
 const doc = readFileSync(join(import.meta.dir, '../docs/VERBS.md'), 'utf8');

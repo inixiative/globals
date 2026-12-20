@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { engineGlobalsAsyncStorage } from '../src/async';
+import { engineGlobalsAsyncStorage } from '../src/engineGlobalsAsyncStorage';
 import { engineGlobals, registerEngineGlobals } from '../src/index';
 import './testLib';
 
@@ -19,6 +19,14 @@ describe('engineGlobals.withAsync', () => {
     });
     expect(result).toEqual(['uuid', 'uuid']);
     expect(idField()).toBe('id');
+  });
+
+  test('holds for a lazy promise, which starts only when awaited, as a Prisma query does', async () => {
+    const lazyQuery: PromiseLike<string> = {
+      then: (resolve, reject) => Promise.resolve(idField()).then(resolve, reject),
+    };
+    const seen = await engineGlobals.withAsync({ 'testLib.idField': 'uuid' }, () => lazyQuery);
+    expect(seen).toBe('uuid');
   });
 
   test('keeps concurrent blocks apart', async () => {
@@ -107,9 +115,9 @@ describe('engineGlobals.withAsync', () => {
     await engineGlobals.withAsync({}, async () => {
       await tick();
       expect(() => engineGlobals.set('testLib.idField', 'uuid')).toThrow(/inside/);
-      registerEngineGlobals('asyncLib', { mode: 'loose' } as object);
+      registerEngineGlobals('asyncLib', { mode: 'loose' });
     });
-    expect(engineGlobals.get('asyncLib.mode' as 'lateLib.mode')).toBe('loose');
+    expect(engineGlobals.get('asyncLib.mode')).toBe('loose');
   });
 });
 
@@ -123,5 +131,17 @@ describe('engineGlobalsAsyncStorage', () => {
     expect(idField()).toBe('id');
     expect(storage.run(captured, idField)).toBe('uuid');
     expect(storage.run(undefined, idField)).toBe('id');
+  });
+
+  test('re-entered inside a sync block, the carried block wins from the first read', async () => {
+    const storage = engineGlobalsAsyncStorage();
+    const captured = await engineGlobals.withAsync({ 'testLib.idField': 'carried' }, async () =>
+      storage.getStore(),
+    );
+    const seen = engineGlobals.with({ 'testLib.idField': 'sync' }, () => [
+      storage.run(captured, idField),
+      idField(),
+    ]);
+    expect(seen).toEqual(['carried', 'sync']);
   });
 });

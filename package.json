@@ -67,10 +67,9 @@
     "@biomejs/biome": "2.5.2",
     "@inixiative/config": "^0.5.287",
     "@types/bun": "1.4.4",
-    "@types/lodash-es": "^4.17.12",
     "@types/node": "^25.3.5",
+    "dequal": "2.0.3",
     "lefthook": "2.1.9",
-    "lodash-es": "^4.17.21",
     "tsup": "8.5.1",
     "typescript": "6.0.3"
   },

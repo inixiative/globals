@@ -27,4 +27,5 @@ Every operation `@inixiative/globals` performs has one name and one implementati
 - **Realm**: one JavaScript global object. A worker, an isolate and a `vm` context are each their own.
 - **Block**: the overrides in effect while a `with` or `withAsync` function runs. Blocks stack: each
   inherits the ones around it, and the innermost wins for a setting it overrides.
-- **Setting**: one path in `engineGlobals`, `<namespace>.<name>`. A namespace belongs to one library.
+- **Setting**: one path in `engineGlobals`, `<namespace>.<name>`. Each library
+  uses its own namespace.
