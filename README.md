@@ -56,7 +56,7 @@ registerEngineGlobals(
 export const searchLimit = (): number => engineGlobals.get('search.limit');
 ```
 
-Installing your library now extends the paths `engineGlobals` accepts, in the types and in the store. Declare `@inixiative/globals` as a **peer dependency**: TypeScript merges the declarations only when every library resolves the same copy.
+Installing your library now extends the paths `engineGlobals` accepts, in the types and in the store. Declare `@inixiative/globals` as a **peer dependency**: TypeScript merges the declarations only when every library resolves the same copy. Ship types for both ESM and CommonJS, because TypeScript keeps the two apart.
 
 Defaults are plain data. Give `undefined` to a setting that has none, such as a runtime handle the app supplies.
 

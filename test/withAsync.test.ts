@@ -144,4 +144,14 @@ describe('engineGlobalsAsyncStorage', () => {
     ]);
     expect(seen).toEqual(['carried', 'sync']);
   });
+
+  test('re-entering the async block a sync block opened in keeps the sync block', async () => {
+    const storage = engineGlobalsAsyncStorage();
+    await engineGlobals.withAsync({ 'testLib.idField': 'outer' }, async () => {
+      const seen = engineGlobals.with({ 'testLib.idField': 'sync' }, () =>
+        storage.run(storage.getStore(), idField),
+      );
+      expect(seen).toBe('sync');
+    });
+  });
 });

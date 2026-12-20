@@ -10,8 +10,8 @@ import type {
   EngineGlobalValues,
 } from './engineGlobalValues';
 
-// A sync block applies only in the async block it opened in: an async block opened inside it is
-// further in, and already carries its overrides.
+// A sync block applies while the async block it opened in is current. Once another async block is
+// entered inside it, that one is further in.
 const currentBlock = (): EngineGlobalsBlock | undefined => {
   const { syncBlock, asyncStorage } = engineGlobalsState;
   const asyncBlock = asyncStorage?.getStore();
