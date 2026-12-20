@@ -2,10 +2,10 @@
 
 > One of the [inixiative](https://www.inixiative.com) building blocks.
 
-Two small primitives for libraries that need process-wide state:
+Two small primitives for libraries that need realm-wide state:
 
 - **Realm singletons**: one value per JavaScript realm, shared by duplicate installs and by the ESM and CJS copies of a package.
-- **Engine globals**: one settings store that every library extends with its own keys, read through blocks that stack, sync or async.
+- **Engine globals**: one settings store that every library extends with its own settings, read through blocks that stack, sync or async.
 
 It has no runtime dependencies, and the root entry runs in browsers.
 
@@ -60,7 +60,7 @@ Installing your library now extends the paths `engineGlobals` accepts, in the ty
 
 Defaults are plain data. Give `undefined` to a setting that has none, such as a runtime handle the app supplies.
 
-Validators are optional. They run on every `set`, `with` and `withAsync`, and on a value the app set before your library loaded. An override in a block that started before your library loaded is not checked.
+Validators are optional. They run on every `set`, `with` and `withAsync`, and on a value the app set before your library loaded. An override in a block that opened before your library loaded is not checked.
 
 ### Use them in an app
 
@@ -86,9 +86,9 @@ await engineGlobals.withAsync({ 'search.limit': 5 }, async () => {
 Blocks stack. Each one inherits from the blocks around it, and the innermost wins for a setting it overrides:
 
 ```
-default  <-  set  <-  withAsync { limit: 5 }  <-  with { caseInsensitive: false }
+default  <-  set  <-  withAsync { 'search.limit': 5 }  <-  with { 'search.caseInsensitive': false }
 
-inside the last block: limit = 5 (inherited), caseInsensitive = false
+inside the innermost block: limit = 5 (inherited), caseInsensitive = false
 ```
 
 | | `with` | `withAsync` |
@@ -121,7 +121,7 @@ Both may register. The second adds any settings the first lacks, and the first c
 
 ## When to use a global
 
-Use engine globals for process-wide defaults that an app sets at boot. Anything that belongs to one client, connection, tenant or request is an option on that instance or call.
+Use engine globals for realm-wide settings that an app sets at boot. Anything that belongs to one client, connection, tenant or request is an option on that instance or call.
 
 [docs/VERBS.md](docs/VERBS.md) lists every operation.
 

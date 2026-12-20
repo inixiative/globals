@@ -12,17 +12,20 @@ type RegisteredSetting = {
 export type EngineGlobalsBlock = ReadonlyMap<string, unknown>;
 
 type EngineGlobalsState = {
-  readonly registered: Map<string, RegisteredSetting>;
-  readonly settings: Map<string, unknown>;
+  readonly registeredSettings: Map<string, RegisteredSetting>;
+  /** What the app set, by path. */
+  readonly appValues: Map<string, unknown>;
   /** The running `with` block, and the async block it opened in. */
-  syncBlock: { readonly block: EngineGlobalsBlock; readonly openedIn: unknown } | undefined;
+  syncBlock:
+    | { readonly overrides: EngineGlobalsBlock; readonly openedInAsyncBlock: unknown }
+    | undefined;
   asyncStorage: AsyncLocalStorage<unknown> | undefined;
 };
 
 export const engineGlobalsState = (): EngineGlobalsState =>
   realmSingleton('@inixiative/globals/engineGlobals@1', () => ({
-    registered: new Map(),
-    settings: new Map(),
+    registeredSettings: new Map(),
+    appValues: new Map(),
     syncBlock: undefined,
     asyncStorage: undefined,
   }));

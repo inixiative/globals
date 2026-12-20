@@ -8,15 +8,15 @@ type NamespaceOf<Path> = Path extends `${infer Namespace}.${string}` ? Namespace
 /** The first segment of every declared path. */
 export type EngineGlobalNamespace = NamespaceOf<EngineGlobalPath>;
 
-/** A namespace's settings and their defaults, by path relative to the namespace. */
+/** A namespace's settings and their defaults, by name. */
 export type EngineGlobalDefaults<Namespace extends string> = {
-  [Path in EngineGlobalPath as Path extends `${Namespace}.${infer Setting}`
-    ? Setting
+  [Path in EngineGlobalPath as Path extends `${Namespace}.${infer Name}`
+    ? Name
     : never]: EngineGlobalValues[Path];
 };
 
 export type EngineGlobalValidators<Namespace extends string> = {
-  [Setting in keyof EngineGlobalDefaults<Namespace>]?: SettingValidator;
+  [Name in keyof EngineGlobalDefaults<Namespace>]?: SettingValidator;
 };
 
 /**
@@ -33,18 +33,18 @@ export const registerEngineGlobals = <Namespace extends EngineGlobalNamespace>(
   defaults: EngineGlobalDefaults<Namespace>,
   validators: EngineGlobalValidators<Namespace> = {},
 ): void => {
-  const { registered, settings } = engineGlobalsState();
-  for (const [setting, defaultValue] of Object.entries(defaults)) {
-    const path = `${namespace}.${setting}`;
-    const existing = registered.get(path);
+  const { registeredSettings, appValues } = engineGlobalsState();
+  for (const [name, defaultValue] of Object.entries(defaults)) {
+    const path = `${namespace}.${name}`;
+    const existing = registeredSettings.get(path);
     if (existing && dequal(existing.defaultValue, defaultValue)) continue;
     if (existing)
       throw new Error(
         `engineGlobals setting "${path}" is already registered with another default.`,
       );
 
-    const validate = (validators as Record<string, SettingValidator | undefined>)[setting];
-    registered.set(path, { defaultValue, validate });
-    validateSetting(path, settings.get(path));
+    const validate = (validators as Record<string, SettingValidator | undefined>)[name];
+    registeredSettings.set(path, { defaultValue, validate });
+    validateSetting(path, appValues.get(path));
   }
 };

@@ -13,5 +13,7 @@ export interface EngineGlobalValues {}
 
 export type EngineGlobalPath = keyof EngineGlobalValues;
 
-/** Settings for one block, by path. A path that is missing or `undefined` is inherited. */
-export type EngineGlobalOverrides = { [P in EngineGlobalPath]?: EngineGlobalValues[P] | undefined };
+/** Overrides for one block, by path. A path that is missing or `undefined` is inherited. */
+export type EngineGlobalOverrides = {
+  [Path in EngineGlobalPath]?: EngineGlobalValues[Path] | undefined;
+};

@@ -7,12 +7,12 @@ import type {
 } from './engineGlobalValues';
 import { validateSetting } from './validateSetting';
 
-// A sync block applies only in the async context it opened in: one entered inside it is further in,
-// and already carries the sync block's overrides.
+// A sync block applies only in the async block it opened in: an async block opened inside it is
+// further in, and already carries its overrides.
 const currentBlock = (): EngineGlobalsBlock | undefined => {
   const { syncBlock, asyncStorage } = engineGlobalsState();
   const asyncBlock = asyncStorage?.getStore();
-  if (syncBlock && syncBlock.openedIn === asyncBlock) return syncBlock.block;
+  if (syncBlock && syncBlock.openedInAsyncBlock === asyncBlock) return syncBlock.overrides;
   return asyncBlock as EngineGlobalsBlock | undefined;
 };
 
@@ -33,10 +33,10 @@ const stackedBlock = (overrides: EngineGlobalOverrides): EngineGlobalsBlock => {
   return block;
 };
 
-const runInSyncBlock = <Result>(block: EngineGlobalsBlock, fn: () => Result): Result => {
+const runInSyncBlock = <Result>(overrides: EngineGlobalsBlock, fn: () => Result): Result => {
   const state = engineGlobalsState();
   const outerBlock = state.syncBlock;
-  state.syncBlock = { block, openedIn: state.asyncStorage?.getStore() };
+  state.syncBlock = { overrides, openedInAsyncBlock: state.asyncStorage?.getStore() };
   try {
     return fn();
   } finally {
@@ -49,18 +49,18 @@ const isThenable = (value: unknown): boolean =>
 
 /**
  * The settings inixiative libraries share, read and written by path. A read takes the innermost
- * block that sets the path, then the app's own setting, then the library's default.
+ * block that sets the path, then the value the app set, then the library's default.
  *
  * `undefined` always means "not set here". Values are held as given, never copied or merged: treat
  * what `get` returns as read-only.
  */
 export const engineGlobals = {
   get: <Path extends EngineGlobalPath>(path: Path): EngineGlobalValues[Path] => {
-    const { registered, settings } = engineGlobalsState();
-    const setting = registered.get(path);
+    const { registeredSettings, appValues } = engineGlobalsState();
+    const setting = registeredSettings.get(path);
     if (!setting)
       throw new Error(`engineGlobals has no setting "${path}": no loaded library registers it.`);
-    const layer = [currentBlock(), settings].find((values) => values?.get(path) !== undefined);
+    const layer = [currentBlock(), appValues].find((values) => values?.get(path) !== undefined);
     return (layer ? layer.get(path) : setting.defaultValue) as EngineGlobalValues[Path];
   },
 
@@ -68,13 +68,13 @@ export const engineGlobals = {
   set: <Path extends EngineGlobalPath>(path: Path, value: EngineGlobalValues[Path]): void => {
     assertOutsideBlock('set');
     validateSetting(path, value);
-    engineGlobalsState().settings.set(path, value);
+    engineGlobalsState().appValues.set(path, value);
   },
 
-  /** Drop every `set`, back to the registered defaults. Throws inside a block. */
+  /** Drop every value the app set, back to the defaults. Throws inside a block. */
   reset: (): void => {
     assertOutsideBlock('reset');
-    engineGlobalsState().settings.clear();
+    engineGlobalsState().appValues.clear();
   },
 
   /**
