@@ -4,7 +4,7 @@
  *
  * ```ts
  * declare module '@inixiative/globals' {
- *   interface EngineGlobalValues { 'permissions.idField': string }
+ *   interface EngineGlobalValues { 'myLib.maxDepth': number }
  * }
  * ```
  */
