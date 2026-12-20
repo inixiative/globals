@@ -11,7 +11,7 @@ Every operation `@inixiative/globals` performs has one name and one implementati
 | `registerEngineGlobals` | Adds a library's settings, their defaults and their validators to `engineGlobals`. |
 | `engineGlobals` | The one settings store the methods below read and write. |
 | `engineGlobals.get` | Reads a setting: the innermost block that sets it, then the value the app set, then the default. Throws when no loaded library registers it. |
-| `engineGlobals.set` | Changes a setting for the whole realm, at boot. Throws inside a block. |
+| `engineGlobals.set` | Changes a setting for the whole realm, at boot, before or after its library loads. Throws inside a block. |
 | `engineGlobals.reset` | Drops every value the app set, back to the defaults. Throws inside a block. |
 | `engineGlobals.with` | Runs a synchronous function in a block of overrides. |
 | `engineGlobals.withAsync` | Runs an async function in a block of overrides that follows it across awaits. |

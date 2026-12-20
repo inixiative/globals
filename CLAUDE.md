@@ -8,7 +8,8 @@ Two primitives, `realmSingleton` and `engineGlobals`. Read `README.md` for behav
 - **Reads are layered, never merged:** block, then the value the app set, then the default. Copying or merging state on
   `with` is what made json-rules lose registrations and break handle identity.
 - **`with` stays off `AsyncLocalStorage`.** Through it, work a sync block only schedules would
-  inherit the block. It records the async block it opened in, so the inner of the two always wins.
+  inherit the block. It records the async block it opened in, so an async block opened
+  inside it wins.
 - **The root entry imports no Node module and needs no Node types**, because browser libraries load
   it. Node types belong in `/async`.
 - **Raise the `@1` in `src/engineGlobalsState.ts`** when the state's shape or behavior changes: every

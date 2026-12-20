@@ -3,9 +3,10 @@ import { realmSingleton } from './realmSingleton';
 
 export type SettingValidator = (value: unknown) => void;
 
-type RegisteredSetting = {
+export type RegisteredSetting = {
   readonly defaultValue: unknown;
-  readonly validate: SettingValidator | undefined;
+  /** One from each copy of the library that gave one. */
+  readonly validators: SettingValidator[];
 };
 
 /** Every override in effect inside a block: its own over the ones it inherited. */

@@ -27,9 +27,12 @@ describe('registerEngineGlobals', () => {
     const size = (value: unknown) => {
       if (typeof value !== 'number') throw new Error('size is a number');
     };
-    expect(() => registerEngineGlobals('invalidLib', { size: 1 }, { size })).toThrow(
-      'size is a number',
-    );
+    const register = () => registerEngineGlobals('invalidLib', { size: 1 }, { size });
+    expect(register).toThrow('size is a number');
+    expect(register).toThrow('size is a number');
+    engineGlobals.reset();
+    register();
+    expect(engineGlobals.get('invalidLib.size')).toBe(1);
   });
 
   test('lets a newer copy add settings, and refuses a different default', () => {
@@ -39,6 +42,17 @@ describe('registerEngineGlobals', () => {
     expect(() => registerEngineGlobals('growingLib', { first: 9, second: 2 })).toThrow(
       /"growingLib.first" is already registered with another default/,
     );
+  });
+
+  test('runs the validators of every copy', () => {
+    const below = (limit: number) => (value: unknown) => {
+      if (Number(value) >= limit) throw new Error(`must be below ${limit}`);
+    };
+    registerEngineGlobals('copiedLib', { size: 1 });
+    registerEngineGlobals('copiedLib', { size: 1 }, { size: below(10) });
+    registerEngineGlobals('copiedLib', { size: 1 }, { size: below(5) });
+    expect(() => engineGlobals.set('copiedLib.size', 20)).toThrow('below 10');
+    expect(() => engineGlobals.with({ 'copiedLib.size': 7 }, () => {})).toThrow('below 5');
   });
 
   test('keeps the defaults of a library that registers inside a block', () => {
@@ -117,6 +131,12 @@ describe('engineGlobals.with', () => {
     ).toThrow(/loose or strict/);
     expect(ran).toBe(false);
     expect(settings()).toEqual(['id', 'loose']);
+  });
+
+  test('refuses an override no loaded library registers', () => {
+    expect(() => engineGlobals.with({ 'absentLib.mode': 'strict' }, () => {})).toThrow(
+      /no setting "absentLib.mode"/,
+    );
   });
 
   test('refuses a function that returns a promise', () => {

@@ -60,7 +60,7 @@ Installing your library now extends the paths `engineGlobals` accepts, in the ty
 
 Defaults are plain data. Give `undefined` to a setting that has none, such as a runtime handle the app supplies.
 
-Validators are optional. They run on every `set`, `with` and `withAsync`, and on a value the app set before your library loaded. An override in a block that opened before your library loaded is not checked.
+Validators are optional. They run on every `set`, `with` and `withAsync`, and on a value the app set before your library loaded.
 
 ### Use them in an app
 
@@ -101,7 +101,7 @@ inside the innermost block: limit = 5 (inherited), caseInsensitive = false
 - A path that is missing or `undefined` in the overrides is inherited. `null` is a value.
 - `set` and `reset` throw inside a block, because they change what every other caller reads.
 - Values are held as given, never copied or merged. Treat what `get` returns as read-only.
-- `get` throws for a path no loaded library registers.
+- `get`, `with` and `withAsync` throw for a path no loaded library registers. `set` accepts one, so an app can configure a library before importing it.
 
 ### Carry a block across lost async context
 
@@ -117,7 +117,7 @@ onCallback(() => storage.run(block, handler));
 
 ### Two copies of one library
 
-Both may register. The second adds any settings the first lacks, and the first copy's validators stay. A different default for the same setting throws, because the two copies would disagree about what the app gets.
+Both may register. The second adds any settings the first lacks, and the validators of both run. A different default for the same setting throws, because the two copies would disagree about what the app gets.
 
 ## When to use a global
 

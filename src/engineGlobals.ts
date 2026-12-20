@@ -1,11 +1,14 @@
 import { engineGlobalsAsyncStorage } from './engineGlobalsAsyncStorage';
-import { type EngineGlobalsBlock, engineGlobalsState } from './engineGlobalsState';
+import {
+  type EngineGlobalsBlock,
+  engineGlobalsState,
+  type RegisteredSetting,
+} from './engineGlobalsState';
 import type {
   EngineGlobalOverrides,
   EngineGlobalPath,
   EngineGlobalValues,
 } from './engineGlobalValues';
-import { validateSetting } from './validateSetting';
 
 // A sync block applies only in the async block it opened in: an async block opened inside it is
 // further in, and already carries its overrides.
@@ -23,11 +26,18 @@ const assertOutsideBlock = (operation: string): void => {
     );
 };
 
+const registeredSettingOrThrow = (path: string): RegisteredSetting => {
+  const setting = engineGlobalsState.registeredSettings.get(path);
+  if (!setting)
+    throw new Error(`engineGlobals has no setting "${path}": no loaded library registers it.`);
+  return setting;
+};
+
 const stackedBlock = (overrides: EngineGlobalOverrides): EngineGlobalsBlock => {
   const block = new Map(currentBlock());
   for (const [path, value] of Object.entries(overrides)) {
     if (value === undefined) continue;
-    validateSetting(path, value);
+    for (const validate of registeredSettingOrThrow(path).validators) validate(value);
     block.set(path, value);
   }
   return block;
@@ -58,18 +68,22 @@ const isThenable = (value: unknown): boolean =>
  */
 export const engineGlobals = {
   get: <Path extends EngineGlobalPath>(path: Path): EngineGlobalValues[Path] => {
-    const { registeredSettings, appValues } = engineGlobalsState;
-    const setting = registeredSettings.get(path);
-    if (!setting)
-      throw new Error(`engineGlobals has no setting "${path}": no loaded library registers it.`);
-    const layer = [currentBlock(), appValues].find((values) => values?.get(path) !== undefined);
+    const setting = registeredSettingOrThrow(path);
+    const layer = [currentBlock(), engineGlobalsState.appValues].find(
+      (values) => values?.get(path) !== undefined,
+    );
     return (layer ? layer.get(path) : setting.defaultValue) as EngineGlobalValues[Path];
   },
 
-  /** Change a setting for the whole realm. Call it at boot; it throws inside a block. */
+  /**
+   * Change a setting for the whole realm. Call it at boot; it throws inside a block. A setting whose
+   * library has not loaded yet is checked when it registers.
+   */
   set: <Path extends EngineGlobalPath>(path: Path, value: EngineGlobalValues[Path]): void => {
     assertOutsideBlock('set');
-    validateSetting(path, value);
+    if (value !== undefined)
+      for (const validate of engineGlobalsState.registeredSettings.get(path)?.validators ?? [])
+        validate(value);
     engineGlobalsState.appValues.set(path, value);
   },
 

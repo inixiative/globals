@@ -7,6 +7,8 @@ declare module '../src/index' {
     'testLib.handle': object | null | undefined;
     'lateLib.mode': string;
     'invalidLib.size': number;
+    'copiedLib.size': number;
+    'absentLib.mode': string;
     'blockLib.mode': string;
     'asyncLib.mode': string;
     'growingLib.first': number;

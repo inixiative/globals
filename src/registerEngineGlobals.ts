@@ -1,7 +1,6 @@
 import { dequal } from 'dequal';
 import { engineGlobalsState, type SettingValidator } from './engineGlobalsState';
 import type { EngineGlobalPath, EngineGlobalValues } from './engineGlobalValues';
-import { validateSetting } from './validateSetting';
 
 type NamespaceOf<Path> = Path extends `${infer Namespace}.${string}` ? Namespace : never;
 
@@ -25,8 +24,8 @@ export type EngineGlobalValidators<Namespace extends string> = {
  * run it, and registering runs it on a value the app set before the library loaded.
  *
  * Defaults are plain data, or `undefined` for a setting with none. A second copy of the library may
- * register too: settings the first copy lacks are added, the first copy's validators stay, and a
- * different default for the same setting throws.
+ * register too: settings the first copy lacks are added, every copy's validators
+ * run, and a different default for the same setting throws.
  */
 export const registerEngineGlobals = <Namespace extends EngineGlobalNamespace>(
   namespace: Namespace,
@@ -37,14 +36,17 @@ export const registerEngineGlobals = <Namespace extends EngineGlobalNamespace>(
   for (const [name, defaultValue] of Object.entries(defaults)) {
     const path = `${namespace}.${name}`;
     const existing = registeredSettings.get(path);
-    if (existing && dequal(existing.defaultValue, defaultValue)) continue;
-    if (existing)
+    if (existing && !dequal(existing.defaultValue, defaultValue))
       throw new Error(
         `engineGlobals setting "${path}" is already registered with another default.`,
       );
 
     const validate = (validators as Record<string, SettingValidator | undefined>)[name];
-    registeredSettings.set(path, { defaultValue, validate });
-    validateSetting(path, appValues.get(path));
+    const appValue = appValues.get(path);
+    if (appValue !== undefined) validate?.(appValue);
+
+    const setting = existing ?? { defaultValue, validators: [] };
+    if (validate) setting.validators.push(validate);
+    registeredSettings.set(path, setting);
   }
 };
