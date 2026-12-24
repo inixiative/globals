@@ -244,7 +244,7 @@ const insideAuthCheck = engineGlobals.with(
 
 Use `engineGlobals` for realm-wide defaults configured at boot and narrow scoped overrides around an operation. Settings tied to a single database client, HTTP connection, tenant, or request belong as explicit options on that instance or function call.
 
-**Footprint (`v0.1.0`):** 280 lines (11.3 KB) of production TypeScript across 7 files in `src/`; 509 lines (20.0 KB) of TypeScript under `test/` (38 tests, 84 `expect()` calls across 5 test files); 3.4 KB minified ESM root bundle (`dist/index.js`) and 696 B async bundle (`dist/async.js`) with zero runtime dependencies.
+**Footprint (`v0.1.1`):** 280 lines (11.3 KB) of production TypeScript across 7 files in `src/`; 509 lines (20.0 KB) of TypeScript under `test/` (38 tests, 84 `expect()` calls across 5 test files); 5.6 KB minified ESM root bundle (`dist/index.js`) and 696 B async bundle (`dist/async.js`) with zero runtime dependencies.
 
 ## Documentation
 
