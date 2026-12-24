@@ -3,6 +3,7 @@ dist/
 coverage/
 *.tsbuildinfo
 *.log
+.worktrees/
 .DS_Store
 /tmp/*
 /docs/standards/
