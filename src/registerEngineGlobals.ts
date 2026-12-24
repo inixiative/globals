@@ -1,4 +1,4 @@
-import { dequal } from 'dequal';
+import { isEqual } from 'es-toolkit';
 import { engineGlobalsState, type SettingValidator } from './engineGlobalsState';
 import type { EngineGlobalPath, EngineGlobalValues } from './engineGlobalValues';
 
@@ -36,7 +36,7 @@ export const registerEngineGlobals = <Namespace extends EngineGlobalNamespace>(
   for (const [name, defaultValue] of Object.entries(defaults)) {
     const path = `${namespace}.${name}`;
     const existing = registeredSettings.get(path);
-    if (existing && !dequal(existing.defaultValue, defaultValue))
+    if (existing && !isEqual(existing.defaultValue, defaultValue))
       throw new Error(
         `engineGlobals setting "${path}" is already registered with another default.`,
       );

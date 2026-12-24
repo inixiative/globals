@@ -1,6 +1,6 @@
 {
   "name": "@inixiative/globals",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One value per JavaScript realm across duplicate and ESM/CJS installs, and engine globals: one settings store that libraries extend, with stacking sync and async blocks",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -70,7 +70,7 @@
     "@inixiative/config": "^0.5.318",
     "@types/bun": "1.4.4",
     "@types/node": "^25.3.5",
-    "dequal": "2.0.3",
+    "es-toolkit": "^1.54.0",
     "lefthook": "2.1.9",
     "tsup": "8.5.1",
     "typescript": "6.0.3"
